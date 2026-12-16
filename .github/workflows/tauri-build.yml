@@ -11,21 +11,22 @@ permissions:
 env:
   RUST_VERSION: "1.100.1"
   NODE_VERSION: "20"
-  # GitHub Actions crea carpeta anidada: /home/runner/work/REPO/REPO/
-  REPO_DIR: ${{ github.workspace }}/${{ github.event.repository.name }}
 
 jobs:
   build-windows:
     name: Build Windows (MSVC)
     runs-on: windows-latest  # 7 GB RAM, 2 vCPUs, SSD - suficiente para linking
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: ${{ env.REPO_DIR }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # El checkout crea carpeta anidada: D:\a\Materias-Organizador\Materias-Organizador
+      # Usamos working-directory explícito en pasos que lo necesiten
+      - name: Set repo root
+        run: echo "REPO_ROOT=D:\a\Materias-Organizador\Materias-Organizador" >> $env:GITHUB_ENV
+        shell: pwsh
 
       - name: Install Rust (MSVC toolchain)
         uses: dtolnay/rust-toolchain@stable
@@ -59,19 +60,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          # cache: 'npm'  # Deshabilitado: causa "paths not resolved" en runners nuevos
-          # cache-dependency-path: package-lock.json
 
       - name: Cache npm dependencies
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
 
       - name: Install npm dependencies
         run: npm install
+        working-directory: ${{ env.REPO_ROOT }}
 
       - name: Setup Windows build environment
         run: |
@@ -117,13 +117,14 @@ jobs:
     name: Build Linux
     runs-on: ubuntu-latest  # 7 GB RAM, 2 vCPUs
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: ${{ env.REPO_DIR }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # Checkout crea: /home/runner/work/Materias-Organizador/Materias-Organizador
+      - name: Set repo root
+        run: echo "REPO_ROOT=/home/runner/work/Materias-Organizador/Materias-Organizador" >> $GITHUB_ENV
 
       - name: Install system dependencies (Linux)
         run: |
@@ -137,6 +138,7 @@ jobs:
             pkg-config \
             gcc \
             g++
+        working-directory: ${{ env.REPO_ROOT }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -157,19 +159,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          # cache: 'npm'  # Deshabilitado: causa "paths not resolved"
-          # cache-dependency-path: package-lock.json
 
       - name: Cache npm dependencies
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
 
       - name: Install npm dependencies
         run: npm install
+        working-directory: ${{ env.REPO_ROOT }}
 
       - name: Build Tauri App (Linux Release)
         run: |
