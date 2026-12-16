@@ -17,6 +17,9 @@ jobs:
     name: Build Windows (MSVC)
     runs-on: windows-latest  # 7 GB RAM, 2 vCPUs, SSD - suficiente para linking
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
 
     steps:
       - name: Checkout repository
@@ -67,7 +70,6 @@ jobs:
 
       - name: Install npm dependencies
         run: npm install
-        working-directory: .
 
       - name: Setup Windows build environment
         run: |
@@ -113,6 +115,9 @@ jobs:
     name: Build Linux
     runs-on: ubuntu-latest  # 7 GB RAM, 2 vCPUs
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
 
     steps:
       - name: Checkout repository
