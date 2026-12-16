@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: .
 
       - name: Install Rust (MSVC toolchain)
         uses: dtolnay/rust-toolchain@stable
@@ -122,6 +124,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: .
 
       - name: Install system dependencies (Linux)
         run: |
