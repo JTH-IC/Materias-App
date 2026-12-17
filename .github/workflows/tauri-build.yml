@@ -82,13 +82,21 @@ jobs:
 
       - name: Build Tauri App (Release)
         run: |
-          # Configurar PATH con Windows SDK bin (cvtres.exe correcto) ANTES de linkear
+          # Buscar cvtres.exe en Windows SDK y agregarlo al PATH
           $sdkBins = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | Select-Object -First 1
           if ($sdkBins) {
             $cvtresPath = Join-Path $sdkBins.FullName "x64"
             if (Test-Path $cvtresPath) {
-              $env:PATH = "$cvtresPath;$env:PATH"
-              echo "Added cvtres to PATH: $cvtresPath"
+              $cvtresExe = Join-Path $cvtresPath "cvtres.exe"
+              if (Test-Path $cvtresExe) {
+                $env:PATH = "$cvtresPath;$env:PATH"
+                echo "Found cvtres.exe: $cvtresExe"
+                echo "Added to PATH: $cvtresPath"
+                # Verificar que funciona
+                & $cvtresExe /? 2>&1 | Select-Object -First 3
+              } else {
+                echo "cvtres.exe NOT found in $cvtresPath"
+              }
             }
           }
           # Desactivar manifest embedding
