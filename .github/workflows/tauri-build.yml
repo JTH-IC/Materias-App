@@ -82,22 +82,35 @@ jobs:
 
       - name: Build Tauri App (Release)
         run: |
-          # Buscar cvtres.exe en Windows SDK y agregarlo al PATH
-          $sdkBins = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | Select-Object -First 1
-          if ($sdkBins) {
-            $cvtresPath = Join-Path $sdkBins.FullName "x64"
-            if (Test-Path $cvtresPath) {
-              $cvtresExe = Join-Path $cvtresPath "cvtres.exe"
-              if (Test-Path $cvtresExe) {
-                $env:PATH = "$cvtresPath;$env:PATH"
-                echo "Found cvtres.exe: $cvtresExe"
-                echo "Added to PATH: $cvtresPath"
-                # Verificar que funciona
-                & $cvtresExe /? 2>&1 | Select-Object -First 3
-              } else {
-                echo "cvtres.exe NOT found in $cvtresPath"
+          # Buscar cvtres.exe en TODAS las ubicaciones posibles de Windows SDK
+          $cvtresPaths = @(
+            "C:\Program Files (x86)\Windows Kits\10\bin",
+            "C:\Program Files\Windows Kits\10\bin"
+          )
+          $cvtresFound = $false
+          foreach ($basePath in $cvtresPaths) {
+            if (Test-Path $basePath) {
+              $versions = Get-ChildItem $basePath -Directory | Sort-Object Name -Descending
+              foreach ($ver in $versions) {
+                $x64Path = Join-Path $ver.FullName "x64"
+                $cvtresExe = Join-Path $x64Path "cvtres.exe"
+                if (Test-Path $cvtresExe) {
+                  $env:PATH = "$x64Path;$env:PATH"
+                  echo "✅ Found cvtres.exe: $cvtresExe"
+                  echo "✅ Added to PATH: $x64Path"
+                  & $cvtresExe /? 2>&1 | Select-Object -First 3
+                  $cvtresFound = $true
+                  break
+                }
               }
             }
+            if ($cvtresFound) { break }
+          }
+          if (-not $cvtresFound) {
+            echo "❌ cvtres.exe NOT FOUND in any Windows SDK path!"
+            echo "Searching recursively..."
+            Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "Found: $($_.FullName)" }
+            Get-ChildItem "C:\Program Files\Windows Kits" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "Found: $($_.FullName)" }
           }
           # Desactivar manifest embedding
           $env:RUSTFLAGS = "-C link-arg=/MANIFEST:NO"
