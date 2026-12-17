@@ -76,15 +76,8 @@ jobs:
       - name: Setup Windows build environment
         run: |
           # Windows runners ya tienen VS Build Tools + Windows SDK preinstalados
-          # Usar path conocido de VS Build Tools 2022 en runners
-          $vsPath = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC\*"
-          $linkExe = (Get-ChildItem $vsPath -Filter "link.exe" -Recurse | Select-Object -First 1).FullName
-          if ($linkExe) {
-            & $linkExe --help
-            echo "VC++ tools OK: $linkExe"
-          } else {
-            echo "VC++ tools NOT FOUND, but build may still work"
-          }
+          # cargo/tauri usan automáticamente el toolchain MSVC instalado por rust-toolchain
+          echo "Windows build environment ready"
         shell: pwsh
 
       - name: Build Tauri App (Release)
