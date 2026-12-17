@@ -82,7 +82,26 @@ jobs:
 
       - name: Build Tauri App (Release)
         run: |
-          # Buscar cvtres.exe en TODAS las ubicaciones posibles de Windows SDK
+          # ========== DEBUG: Show environment ==========
+          echo "=== ENVIRONMENT ==="
+          echo "PATH: $env:PATH"
+          echo "RUSTFLAGS: $env:RUSTFLAGS"
+          echo "CARGO_TARGET_DIR: $env:CARGO_TARGET_DIR"
+          echo ""
+
+          # ========== DEBUG: List all Windows Kits ==========
+          echo "=== WINDOWS KITS (x86) ==="
+          if (Test-Path "C:\Program Files (x86)\Windows Kits\10\bin") {
+            Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | ForEach-Object { echo "  Version: $($_.Name)" }
+          } else { echo "  NOT FOUND" }
+
+          echo "=== WINDOWS KITS (Program Files) ==="
+          if (Test-Path "C:\Program Files\Windows Kits\10\bin") {
+            Get-ChildItem "C:\Program Files\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | ForEach-Object { echo "  Version: $($_.Name)" }
+          } else { echo "  NOT FOUND" }
+
+          # ========== Search for cvtres.exe ==========
+          echo "=== SEARCHING FOR CVTRES.EXE ==="
           $cvtresPaths = @(
             "C:\Program Files (x86)\Windows Kits\10\bin",
             "C:\Program Files\Windows Kits\10\bin"
@@ -101,25 +120,49 @@ jobs:
                   & $cvtresExe /? 2>&1 | Select-Object -First 3
                   $cvtresFound = $true
                   break
+                } else {
+                  echo "  Checked: $cvtresExe (not found)"
                 }
               }
             }
             if ($cvtresFound) { break }
           }
+
           if (-not $cvtresFound) {
-            echo "❌ cvtres.exe NOT FOUND in any Windows SDK path!"
-            echo "Searching recursively..."
-            Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "Found: $($_.FullName)" }
-            Get-ChildItem "C:\Program Files\Windows Kits" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "Found: $($_.FullName)" }
+            echo "❌ cvtres.exe NOT FOUND in standard paths!"
+            echo "Recursive search..."
+            Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "  Found: $($_.FullName)" }
+            Get-ChildItem "C:\Program Files\Windows Kits" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "  Found: $($_.FullName)" }
+
+            # Also check Visual Studio paths
+            echo "Checking VS paths..."
+            Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "  Found in VS: $($_.FullName)" }
+            Get-ChildItem "C:\Program Files (x86)\Microsoft Visual Studio" -Recurse -Filter "cvtres.exe" -ErrorAction SilentlyContinue | ForEach-Object { echo "  Found in VS (x86): $($_.FullName)" }
           }
-          # Desactivar manifest embedding
-          $env:RUSTFLAGS = "-C link-arg=/MANIFEST:NO"
-          # Usar target-dir en C:\build para evitar paths largos
+
+          # ========== Try lld-link (LLVM linker) to avoid cvtres ==========
+          echo "=== TRYING LLD-LINK ==="
+          $lldLink = "C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Tools\lld\bin\lld-link.exe"
+          if (-not (Test-Path $lldLink)) {
+            $lldLink = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "lld-link.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          }
+          if ($lldLink -and (Test-Path $lldLink)) {
+            echo "✅ Found lld-link: $lldLink"
+            $env:RUSTFLAGS = "-C linker=$lldLink -C link-arg=/MANIFEST:NO"
+          } else {
+            echo "⚠️ lld-link not found, using MSVC link.exe with /MANIFEST:NO"
+            $env:RUSTFLAGS = "-C link-arg=/MANIFEST:NO"
+          }
+
+          # ========== Set target dir and build ==========
+          echo "=== BUILDING ==="
           $env:CARGO_TARGET_DIR = "C:\build\materias"
-          cargo build --release --target-dir C:\build\materias -j2
+          echo "RUSTFLAGS: $env:RUSTFLAGS"
+          echo "PATH (final): $env:PATH"
+          cargo build --release --target-dir C:\build\materias -j2 --verbose 2>&1
         working-directory: src-tauri
         shell: pwsh
-        timeout-minutes: 20
+        timeout-minutes: 25
 
       - name: Verify binary exists
         run: |
