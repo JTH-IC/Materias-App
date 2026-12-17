@@ -77,7 +77,7 @@ jobs:
         run: |
           # Windows runners ya tienen VS Build Tools + Windows SDK preinstalados
           # Verificar que link.exe y cvtres.exe están disponibles
-          "$env:VCToolsInstallDir\bin\HostX64\x64\link.exe" /?
+          & "$env:VCToolsInstallDir\bin\HostX64\x64\link.exe" --help
           echo "VC++ tools OK"
         shell: pwsh
 
