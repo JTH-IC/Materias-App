@@ -76,7 +76,15 @@ jobs:
       - name: Setup Windows build environment
         run: |
           # Windows runners ya tienen VS Build Tools + Windows SDK preinstalados
-          # cargo/tauri usan automáticamente el toolchain MSVC instalado por rust-toolchain
+          # Agregar Windows SDK bin (para cvtres.exe correcto) al PATH
+          $sdkBins = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if ($sdkBins) {
+            $cvtresPath = Join-Path $sdkBins.FullName "x64"
+            if (Test-Path $cvtresPath) {
+              $env:PATH = "$cvtresPath;$env:PATH"
+              echo "Added to PATH: $cvtresPath"
+            }
+          }
           echo "Windows build environment ready"
         shell: pwsh
 
