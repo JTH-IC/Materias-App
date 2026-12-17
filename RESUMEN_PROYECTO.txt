@@ -1,0 +1,131 @@
+# RESUMEN DEL PROYECTO: Materias-Organizador (Tauri v2 + Rust)
+
+## 🎯 OBJETIVO
+Convertir la app web existente (HTML/JS single-file) en una **app de escritorio nativa multiplataforma** (Windows/macOS/Linux) usando **Tauri v2 + Rust**, ligera (~5-8 MB), offline-first con IndexedDB, y sync opcional con Supabase.
+
+---
+
+## 📦 QUÉ SE HIZO HASTA AHORA
+
+### 1. Estructura base Tauri v2 creada
+- `src-tauri/Cargo.toml` — dependencias: tauri 2.0 (features: macos-private-api, tray-icon), plugins: shell, dialog, fs, notification, clipboard-manager, positioner, window-state, single-instance
+- `src-tauri/tauri.conf.json` — config ventana 1280x800, CSP para Supabase, tray icon, bundle settings
+- `src-tauri/build.rs` — `tauri_build::build()` para macro `generate_context!`
+- `src-tauri/src/main.rs` — entry point con tray menu (Mostrar/Ocultar/Salir), single-instance, comandos: greet, get_app_version, open_external_url, show_notification
+- `src-tauri/icons/icon.svg` — diseño base (índigo, libro, checkmark, calendario)
+- `src-tauri/icons/*.png, icon.ico` — placeholders 1x1 (pendientes generar reales)
+- `.cargo/config.toml` — stack 32MB para linker MSVC (`/STACK:33554432`)
+
+### 2. Entorno de compilación Windows configurado
+- **Rust 1.100.1** (stable-x86_64-pc-windows-msvc) vía rustup
+- **Visual Studio Build Tools 2022** con workload VC++ (winget)
+- **Windows SDK 10.0.26100.0** para kernel32.lib y cvtres.exe
+- `setup-vc-env.ps1` — script que configura vcvarsall x64 + paths LIB/PATH
+
+### 3. App web integrada
+- `index.html` descargado de GitHub (25 KB, single-file con CSS/JS inline)
+- Funcionalidades: materias, calendario, recordatorios, archivos, modo estudio, IndexedDB local
+
+---
+
+## ❌ ERRORES ENCONTRADOS Y SOLUCIONES APLICADAS
+
+| Error | Causa | Solución |
+|-------|-------|----------|
+| `link.exe` not found | VS Build Tools no instalado | `winget install Microsoft.VisualStudio.2022.BuildTools --add Microsoft.VisualStudio.Workload.VCTools` |
+| `kernel32.lib` not found | Windows SDK libs no en LIB | Añadido path SDK a `$env:LIB` en `setup-vc-env.ps1` |
+| Features inválidas (dialog, fs, shell-open, etc.) | No existen en tauri 2.0 | Eliminadas de Cargo.toml, solo features válidas |
+| `tauri-build` missing | Falta en build-dependencies | Añadido `tauri-build = "2.0"` |
+| `generate_context!` / OUT_DIR | Falta build.rs | Creado `build.rs` con `tauri_build::build()` |
+| `tauri_plugin_global_shortcut::init()` | API cambiada | Eliminada dependencia no usada |
+| `tauri::plugin::shell::process::Command` | Path incorrecto | Cambiado a `std::process::Command` |
+| `tauri_plugin_tray_icon` not found | Es feature built-in | Eliminado de main.rs, usa feature `tray-icon` |
+| `AppHandle::current()` not found | API v2 requiere parámetro | Comandos aceptan `AppHandle` como argumento |
+| `setup_tray` signature mismatch | API v2 usa `&AppHandle` | Corregido firma |
+| `icon.ico` invalid (RC2176 old DIB) | ICO corrupto/placeholder | Eliminado .ico/.icns, pendiente generar válido |
+| `.cargo-artifact-lock` os error 33 | File locking concurrente | `cargo build -j1`, target-dir externo, cleanup previo |
+| `STATUS_STACK_BUFFER_OVERRUN` (0xc0000409) | Stack overflow linker MSVC | Stack 32MB en `.cargo/config.toml` (`/STACK:33554432`) |
+| Linker MSVC 37 min / 7.6 GB RAM sin finir | Linker MSVC lento/memoria | **Pendiente**: probar `lld-link` o build debug |
+
+---
+
+## 🔧 ESTADO ACTUAL (16/12/2026)
+
+- **Último build**: `cargo build --release --target-dir C:\build\materias -j1` con stack 32MB y PATH corregido para `link.exe`
+- **Fase**: Linking final (rustc PID 7588, 35 min CPU, ~500-650 MB RAM)
+- **Binario**: **NO generado aún** (`C:\build\materias\release\materias-organizador.exe` inexistente)
+- **Problema**: Linker MSVC (`link.exe`) extremadamente lento / posible bucle / memoria alta
+
+---
+
+## 📋 PASOS SIGUIENTES PARA FINALIZAR
+
+### Inmediato (desbloquear compilación)
+1. **Matar proceso actual** y probar **build debug** (linking más rápido, sin optimizaciones pesadas):
+   ```powershell
+   cargo build --target-dir C:\build\materias -j1
+   ```
+2. Si debug funciona → **usar binario debug** para testear app, luego optimizar release después
+3. Si debug también falla → probar **linker LLVM (lld-link)** instalando `llvm-tools` o `lld` via winget/choco
+4. Alternativa: **compilar en otra máquina** con más RAM / Linux (cross-compile) y traer binario
+
+### Tras conseguir binario funcionando
+5. **Generar iconos reales** desde `icon.svg` (múltiples tamaños: 16x16 a 512x512, .ico, .icns, .png) con `tauri-icon` o ImageMagick
+6. **Testear app nativa**: `tauri dev` o ejecutar `.exe` directamente
+7. **Integrar Supabase client** (auth, database, storage) para sync opcional
+8. **Offline-first SQLite + background sync** (tauri-plugin-sql + lógica sync)
+9. **Notificaciones nativas** para recordatorios (tauri-plugin-notification ya configurado)
+10. **Auto-updater** (tauri-plugin-updater + GitHub Releases)
+11. **Bundle final**: `.msi` (Windows), `.dmg` (macOS), `.AppImage` (Linux)
+
+---
+
+## 🛠️ HERRAMIENTAS USADAS Y PARA QUÉ
+
+| Herramienta | Uso |
+|-------------|-----|
+| **Rust 1.100.1** | Lenguaje backend, compilador `rustc`, gestor `cargo` |
+| **Tauri v2** | Framework nativo: Rust backend + WebView frontend (WebView2 en Windows) |
+| **Visual Studio Build Tools 2022** | Linker MSVC (`link.exe`), bibliotecas CRT, `cvtres.exe` para recursos Windows |
+| **Windows SDK 10.0.26100.0** | `kernel32.lib`, headers, libs sistema |
+| **winget** | Instalación Rust, VS Build Tools, potencialmente LLVM |
+| **PowerShell** | Scripts entorno (`setup-vc-env.ps1`), automatización builds |
+| **GitHub** | Repo público: https://github.com/JTH-IC/Materias-Organizador |
+| **Supabase** | (Planeado) Backend: Auth, Postgres DB, Storage, Realtime |
+| **IndexedDB** | Persistencia local offline-first (ya en HTML) |
+
+---
+
+## 💻 PROMPT PARA CONTINUAR EN OTRA COMPUTADORA
+
+> Tengo un proyecto Tauri v2 + Rust ("Materias-Organizador") que compila dependencias OK pero el **linker MSVC se traba en el linking final** (35+ min CPU, 500-700 MB RAM, sin generar `.exe`).
+>
+> **Entorno**: Windows 11, Rust 1.100.1 (MSVC), VS Build Tools 2022, Windows SDK 10.0.26100.0. Stack 32MB configurado. `link.exe` en PATH.
+>
+> **Intentado**: release `-j1` stack 32MB, debug `-j1`, target-dir externo, cleanup previo, PATH VC Tools forzado.
+>
+> **Necesito**:
+> 1. Compilar **debug** que funcione rápido para testear app
+> 2. O usar **lld-link** (LLVM) en vez de MSVC linker
+> 3. O cross-compilar desde Linux/macOS
+> 4. Generar iconos, testear `tauri dev`, integrar Supabase, empaquetar
+>
+> **Repo**: https://github.com/JTH-IC/Materias-Organizador (público)
+> **Carpeta proyecto**: `Materias-Organizador/` con `src-tauri/`, `index.html`, `.cargo/config.toml`, `setup-vc-env.ps1`
+>
+> **Archivos clave**: `src-tauri/Cargo.toml`, `src-tauri/main.rs`, `src-tauri/tauri.conf.json`, `.cargo/config.toml` (stack 32MB)
+
+---
+
+## 📁 ARCHIVOS PARA RESPALDO / MIGRACIÓN
+Copiar toda la carpeta `Materias-Organizador/` **excepto**:
+- `target/` (build artifacts, se regenera)
+- `src-tauri/target/` (lo mismo)
+- `C:\build\materias/` (target-dir externo, se regenera)
+- `node_modules/` (si existe, `npm install` lo regenera)
+
+**Incluir**: `src-tauri/`, `index.html`, `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `.cargo/config.toml`, `setup-vc-env.ps1`, `icons/`, `RESUMEN_PROYECTO.txt`
+
+---
+
+*Generado automáticamente el 16/12/2026 durante sesión de build Tauri v2*

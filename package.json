@@ -1,0 +1,19 @@
+{
+  "name": "materias-organizador",
+  "version": "1.0.0",
+  "description": "Organizador personal de estudio - App de escritorio con Tauri",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "preview": "tauri preview",
+    "tauri": "tauri"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Background circle -->
+  <circle cx="128" cy="128" r="120" fill="#4F46E5" />
+
+  <!-- Book icon -->
+  <path d="M76 56v144c0 13.3 10.7 24 24 24h56c13.3 0 24-10.7 24-24V80h24c13.3 0 24-10.7 24-24V32c0-13.3-10.7-24-24-24H76c-13.3 0-24 10.7-24 24v24z" fill="white" opacity="0.9"/>
+
+  <!-- Book pages -->
+  <path d="M100 72h56v104h-56z" fill="#E0E7FF"/>
+  <path d="M104 76h48v96h-48z" fill="#C7D2FE"/>
+
+  <!-- Checkmark for progress -->
+  <path d="M112 104l12 12 20-20" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Calendar indicator -->
+  <rect x="152" y="64" width="28" height="28" rx="4" fill="#FEF3C7"/>
+  <rect x="156" y="68" width="20" height="4" fill="#F59E0B"/>
+  <rect x="156" y="76" width="12" height="4" fill="#F59E0B"/>
+  <rect x="156" y="84" width="16" height="4" fill="#F59E0B"/>
+</svg>

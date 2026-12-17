@@ -1,0 +1,94 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Materias Organizador",
+  "version": "1.0.0",
+  "identifier": "com.jth-ic.materias-organizador",
+  "build": {
+    "frontendDist": "../"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Materias Organizador",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1024,
+        "minHeight": 700,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "maximizable": true,
+        "minimizable": true,
+        "closable": true,
+        "decorations": true,
+        "transparent": false,
+        "visible": true,
+        "focus": true,
+        "backgroundColor": "#ffffff",
+        "url": "index.html",
+        "label": "main"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' data: blob: filesystem:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: filesystem:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:;"
+    },
+    "trayIcon": {
+      "iconPath": "icons/tray-icon.png",
+      "tooltip": "Materias Organizador"
+    },
+    "macOSPrivateApi": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "allowDowngrades": false
+    },
+    "macOS": {
+      "frameworks": [],
+      "minimumSystemVersion": "10.15",
+      "exceptionDomain": "",
+      "signingIdentity": null,
+      "entitlements": null
+    },
+    "linux": {
+      "deb": {
+        "depends": ["libwebkit2gtk-4.1-0", "libayatana-appindicator3-1"]
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  },
+  "plugins": {
+    "shell": {
+      "open": true
+    },
+    "dialog": {
+      "open": true,
+      "save": true
+    },
+    "fs": {
+      "scope": ["$APPDATA/**", "$DOWNLOAD/**", "$DESKTOP/**", "$DOCUMENT/**"]
+    },
+    "notification": {},
+    "clipboardManager": {},
+    "globalShortcut": {
+      "shortcuts": {}
+    },
+    "trayIcon": {},
+    "appMenu": {},
+    "positioner": {},
+    "windowState": {},
+    "singleInstance": {}
+  }
+}

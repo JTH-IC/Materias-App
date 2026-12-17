@@ -1,0 +1,25 @@
+[package]
+name = "materias-organizador"
+version = "1.0.0"
+description = "Organizador personal de estudio"
+edition = "2021"
+authors = ["JTH-IC"]
+
+[build-dependencies]
+tauri-build = { version = "2.0" }
+
+[dependencies]
+tauri = { version = "2.0", features = [
+  "macos-private-api",
+  "tray-icon"
+] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri-plugin-shell = "2.0"
+tauri-plugin-dialog = "2.0"
+tauri-plugin-fs = "2.0"
+tauri-plugin-notification = "2.0"
+tauri-plugin-clipboard-manager = "2.0"
+tauri-plugin-positioner = "2.0"
+tauri-plugin-window-state = "2.0"
+tauri-plugin-single-instance = "2.0"
