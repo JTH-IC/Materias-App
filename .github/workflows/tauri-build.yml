@@ -22,10 +22,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # El checkout crea carpeta anidada: D:\a\Materias-Organizador\Materias-Organizador
+      # El checkout crea carpeta anidada: D:\a\<owner>\<repo>\<repo>
       # Usamos working-directory explícito en pasos que lo necesiten
       - name: Set repo root
-        run: echo "REPO_ROOT=D:\a\Materias-Organizador\Materias-Organizador" >> $env:GITHUB_ENV
+        run: echo "REPO_ROOT=${{ github.workspace }}" >> $env:GITHUB_ENV
         shell: pwsh
 
       - name: Install Rust (MSVC toolchain)
@@ -122,9 +122,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Checkout crea: /home/runner/work/Materias-Organizador/Materias-Organizador
+      # Checkout crea: /home/runner/work/<owner>/<repo>/<repo>
       - name: Set repo root
-        run: echo "REPO_ROOT=/home/runner/work/Materias-Organizador/Materias-Organizador" >> $GITHUB_ENV
+        run: echo "REPO_ROOT=${{ github.workspace }}" >> $GITHUB_ENV
 
       - name: Install system dependencies (Linux)
         run: |
